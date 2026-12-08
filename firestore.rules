@@ -1,0 +1,419 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerUid) {
+      return isVerifiedUser() && request.auth.uid == ownerUid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'keosathya79@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidCustomer(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'email', 'phone', 'city',
+        'employmentType', 'monthlyIncome', 'panMasked',
+        'kycStatus', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'fullName', 'email', 'phone', 'city',
+        'employmentType', 'monthlyIncome', 'panMasked',
+        'kycStatus', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && (data.uid == request.auth.uid || isAdmin())
+      && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+      && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+      && data.employmentType in ['Salaried', 'Self-Employed', 'Business Owner', 'Professional']
+      && data.monthlyIncome is number && data.monthlyIncome >= 0 && data.monthlyIncome <= 100000000
+      && data.panMasked is string && data.panMasked.size() >= 4 && data.panMasked.size() <= 12
+      && data.kycStatus in ['Pending', 'Verified']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDossier(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'clientCode', 'fullName', 'email', 'phone', 'dob',
+        'address', 'aadhaarMasked', 'panNumber', 'bankName',
+        'bankAccountMasked', 'bankIfsc', 'nomineeName', 'nomineePhone',
+        'attachedDocsSummary', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'clientCode', 'fullName', 'email', 'phone', 'dob',
+        'address', 'aadhaarMasked', 'panNumber', 'bankName',
+        'bankAccountMasked', 'bankIfsc', 'nomineeName', 'nomineePhone',
+        'attachedDocsSummary', 'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == userId && (data.userId == request.auth.uid || isAdmin())
+      && data.clientCode is string && data.clientCode.size() >= 4 && data.clientCode.size() <= 30
+      && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+      && data.dob is string && data.dob.size() >= 4 && data.dob.size() <= 30
+      && data.address is string && data.address.size() >= 2 && data.address.size() <= 300
+      && data.aadhaarMasked is string && data.aadhaarMasked.size() >= 4 && data.aadhaarMasked.size() <= 24
+      && data.panNumber is string && data.panNumber.size() >= 4 && data.panNumber.size() <= 12
+      && data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 120
+      && data.bankAccountMasked is string && data.bankAccountMasked.size() >= 4 && data.bankAccountMasked.size() <= 40
+      && data.bankIfsc is string && data.bankIfsc.size() >= 4 && data.bankIfsc.size() <= 20
+      && data.nomineeName is string && data.nomineeName.size() >= 2 && data.nomineeName.size() <= 100
+      && data.nomineePhone is string && data.nomineePhone.size() >= 7 && data.nomineePhone.size() <= 20
+      && data.attachedDocsSummary is list && data.attachedDocsSummary.size() <= 10
+      && (data.attachedDocsSummary.size() == 0 || (data.attachedDocsSummary[0] is string && data.attachedDocsSummary[0].size() <= 120))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLoanApplication(data) {
+      return data.keys().hasAll([
+        'userId', 'applicationNumber', 'loanType', 'purpose',
+        'principalAmount', 'interestRateAnnual', 'tenureMonths',
+        'monthlyEmi', 'outstandingBalance', 'paidInstallments',
+        'status', 'nextDueDate', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'applicationNumber', 'loanType', 'purpose',
+        'principalAmount', 'interestRateAnnual', 'tenureMonths',
+        'monthlyEmi', 'outstandingBalance', 'paidInstallments',
+        'status', 'nextDueDate', 'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && (data.userId == request.auth.uid || isAdmin())
+      && data.applicationNumber is string && data.applicationNumber.size() >= 4 && data.applicationNumber.size() <= 40
+      && data.loanType in ['Personal Loan', 'Business Loan', 'Working Capital', 'Medical & Emergency']
+      && data.purpose is string && data.purpose.size() >= 2 && data.purpose.size() <= 120
+      && data.principalAmount is number && data.principalAmount >= 10000 && data.principalAmount <= 10000000
+      && data.interestRateAnnual is number && data.interestRateAnnual >= 5 && data.interestRateAnnual <= 36
+      && data.tenureMonths is number && data.tenureMonths >= 3 && data.tenureMonths <= 84
+      && data.monthlyEmi is number && data.monthlyEmi > 0 && data.monthlyEmi <= 5000000
+      && data.outstandingBalance is number && data.outstandingBalance >= 0 && data.outstandingBalance <= 20000000
+      && data.paidInstallments is number && data.paidInstallments >= 0 && data.paidInstallments <= 84
+      && data.status in ['Under Review', 'Approved', 'Active', 'Closed']
+      && data.nextDueDate is string && data.nextDueDate.size() >= 4 && data.nextDueDate.size() <= 30
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidInsurancePolicy(data) {
+      return data.keys().hasAll([
+        'userId', 'policyNumber', 'planName', 'coverageCategory',
+        'sumInsured', 'annualPremium', 'nomineeName', 'status',
+        'renewalDate', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'policyNumber', 'planName', 'coverageCategory',
+        'sumInsured', 'annualPremium', 'nomineeName', 'status',
+        'renewalDate', 'createdAt', 'updatedAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && (data.userId == request.auth.uid || isAdmin())
+      && data.policyNumber is string && data.policyNumber.size() >= 4 && data.policyNumber.size() <= 40
+      && data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 120
+      && data.coverageCategory in ['Term Life', 'Health Guard', 'Loan Shield', 'Business Asset']
+      && data.sumInsured is number && data.sumInsured >= 50000 && data.sumInsured <= 50000000
+      && data.annualPremium is number && data.annualPremium >= 500 && data.annualPremium <= 500000
+      && data.nomineeName is string && data.nomineeName.size() >= 2 && data.nomineeName.size() <= 100
+      && data.status in ['Pending', 'Active', 'Cancelled']
+      && data.renewalDate is string && data.renewalDate.size() >= 4 && data.renewalDate.size() <= 30
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWallet(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'balance', 'totalCredited', 'totalWithdrawn',
+        'withdrawalOtp', 'otpRequired', 'bankName', 'bankAccountMasked',
+        'bankIfsc', 'status', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'balance', 'totalCredited', 'totalWithdrawn',
+        'withdrawalOtp', 'otpRequired', 'bankName', 'bankAccountMasked',
+        'bankIfsc', 'status', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == userId && (data.userId == request.auth.uid || isAdmin())
+      && data.balance is number && data.balance >= 0 && data.balance <= 100000000
+      && data.totalCredited is number && data.totalCredited >= 0 && data.totalCredited <= 500000000
+      && data.totalWithdrawn is number && data.totalWithdrawn >= 0 && data.totalWithdrawn <= 500000000
+      && data.withdrawalOtp is string && data.withdrawalOtp.size() <= 12
+      && data.otpRequired is bool
+      && data.bankName is string && data.bankName.size() <= 120
+      && data.bankAccountMasked is string && data.bankAccountMasked.size() <= 40
+      && data.bankIfsc is string && data.bankIfsc.size() <= 20
+      && data.status in ['Active', 'Hold', 'Frozen']
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWalletTx(data) {
+      return data.keys().hasAll([
+        'userId', 'txReference', 'type', 'amount', 'note',
+        'bankAccountMasked', 'otpUsed', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'txReference', 'type', 'amount', 'note',
+        'bankAccountMasked', 'otpUsed', 'status', 'createdAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && (data.userId == request.auth.uid || isAdmin())
+      && data.txReference is string && data.txReference.size() >= 4 && data.txReference.size() <= 40
+      && data.type in ['Credit', 'Withdrawal']
+      && data.amount is number && data.amount > 0 && data.amount <= 100000000
+      && data.note is string && data.note.size() >= 1 && data.note.size() <= 240
+      && data.bankAccountMasked is string && data.bankAccountMasked.size() <= 40
+      && data.otpUsed is string && data.otpUsed.size() <= 12
+      && data.status == 'Completed'
+      && data.createdAt is timestamp;
+    }
+
+    function isValidRepayment(data) {
+      return data.keys().hasAll([
+        'userId', 'loanId', 'applicationNumber', 'amountPaid',
+        'paymentMethod', 'referenceCode', 'status', 'paidAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'loanId', 'applicationNumber', 'amountPaid',
+        'paymentMethod', 'referenceCode', 'status', 'paidAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && (data.userId == request.auth.uid || isAdmin())
+      && isValidId(data.loanId)
+      && data.applicationNumber is string && data.applicationNumber.size() >= 4 && data.applicationNumber.size() <= 40
+      && data.amountPaid is number && data.amountPaid > 0 && data.amountPaid <= 10000000
+      && data.paymentMethod in ['UPI', 'NetBanking', 'Auto-Debit NACH', 'Debit Card']
+      && data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40
+      && data.status == 'Completed'
+      && data.paidAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+        'userId', 'fullName', 'phone', 'productInterest', 'message', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'fullName', 'phone', 'productInterest', 'message', 'status', 'createdAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && (data.userId == request.auth.uid || isAdmin())
+      && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+      && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+      && data.productInterest in ['Personal Loan', 'Business Loan', 'Insurance Coverage', 'Existing Loan Support']
+      && data.message is string && data.message.size() >= 4 && data.message.size() <= 500
+      && (!('status' in data) || data.status in ['Pending', 'Contacted', 'Resolved'])
+      && data.createdAt is timestamp;
+    }
+
+    // Admin registry lookup
+    match /admins/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // Customers Collection (Owner & Admin)
+    match /customers/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && isValidCustomer(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidCustomer(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (
+          isOwner(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'phone', 'city', 'employmentType',
+            'monthlyIncome', 'panMasked', 'kycStatus', 'updatedAt'
+          ])
+        ));
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Applicant Extended Dossiers (Owner & Admin)
+    match /applicantDossiers/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && isValidDossier(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidDossier(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (
+          isOwner(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'phone', 'dob', 'address', 'aadhaarMasked',
+            'panNumber', 'bankName', 'bankAccountMasked', 'bankIfsc',
+            'nomineeName', 'nomineePhone', 'attachedDocsSummary', 'updatedAt'
+          ])
+        ));
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Loan Applications & Active Loans
+    match /loanApplications/{loanId} {
+      allow get: if (isOwner(existing().userId) || isAdmin()) && isValidId(loanId);
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(loanId)
+        && isValidLoanApplication(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(loanId)
+        && isValidLoanApplication(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (
+          isOwner(existing().userId)
+          && existing().status != 'Closed'
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'outstandingBalance', 'paidInstallments', 'status', 'nextDueDate', 'updatedAt'
+          ])
+        ));
+      allow delete: if isAdmin() && isValidId(loanId);
+    }
+
+    // Insurance Policies
+    match /insurancePolicies/{policyId} {
+      allow get: if (isOwner(existing().userId) || isAdmin()) && isValidId(policyId);
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(policyId)
+        && isValidInsurancePolicy(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(policyId)
+        && isValidInsurancePolicy(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (
+          isOwner(existing().userId)
+          && existing().status != 'Cancelled'
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nomineeName', 'status', 'updatedAt'
+          ])
+        ));
+      allow delete: if isAdmin() && isValidId(policyId);
+    }
+
+    // Client Wallets (Admin sets balance & withdrawal OTP; client can only deduct on verified withdrawal)
+    match /wallets/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if (isAdmin() || isOwner(userId))
+        && isValidId(userId)
+        && isValidWallet(incoming(), userId)
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (
+          incoming().balance == 0
+          && incoming().totalCredited == 0
+          && incoming().totalWithdrawn == 0
+          && incoming().withdrawalOtp == ''
+          && incoming().otpRequired == true
+          && incoming().status == 'Active'
+        ));
+      allow update: if isValidId(userId)
+        && isValidWallet(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (
+          isOwner(userId)
+          && existing().status == 'Active'
+          && incoming().balance < existing().balance
+          && incoming().balance >= 0
+          && incoming().totalCredited == existing().totalCredited
+          && incoming().totalWithdrawn == existing().totalWithdrawn + (existing().balance - incoming().balance)
+          && incoming().withdrawalOtp == existing().withdrawalOtp
+          && incoming().otpRequired == existing().otpRequired
+          && incoming().status == existing().status
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'balance', 'totalWithdrawn', 'updatedAt'
+          ])
+        ));
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Wallet Transactions (Credits by Admin, OTP-Verified Withdrawals by Owner)
+    match /walletTransactions/{txId} {
+      allow get: if (isOwner(existing().userId) || isAdmin()) && isValidId(txId);
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidWalletTx(incoming())
+        && incoming().createdAt == request.time
+        && (isAdmin() || (
+          incoming().userId == request.auth.uid
+          && incoming().type == 'Withdrawal'
+          && exists(/databases/$(database)/documents/wallets/$(request.auth.uid))
+          && get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.status == 'Active'
+          && incoming().amount <= get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balance
+          && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balance == get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balance - incoming().amount
+          && (
+            !get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.otpRequired ||
+            (
+              get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.withdrawalOtp != '' &&
+              incoming().otpUsed == get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.withdrawalOtp
+            )
+          )
+        ));
+      allow update: if isAdmin() && isValidId(txId) && isValidWalletTx(incoming());
+      allow delete: if isAdmin() && isValidId(txId);
+    }
+
+    // Repayments Ledger
+    match /repayments/{repaymentId} {
+      allow get: if (isOwner(existing().userId) || isAdmin()) && isValidId(repaymentId);
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(repaymentId)
+        && isValidRepayment(incoming())
+        && incoming().paidAt == request.time
+        && (isAdmin() || (
+          exists(/databases/$(database)/documents/loanApplications/$(incoming().loanId))
+          && get(/databases/$(database)/documents/loanApplications/$(incoming().loanId)).data.userId == request.auth.uid
+        ));
+      allow update: if isAdmin() && isValidId(repaymentId) && isValidRepayment(incoming());
+      allow delete: if isAdmin() && isValidId(repaymentId);
+    }
+
+    // Inquiries
+    match /inquiries/{inquiryId} {
+      allow get: if (isOwner(existing().userId) || isAdmin()) && isValidId(inquiryId);
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(inquiryId) && isValidInquiry(incoming());
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+  }
+}

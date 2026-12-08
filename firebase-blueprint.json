@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Authenticated Bread Finance customer profile and KYC record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "employmentType": { "type": "string", "enum": ["Salaried", "Self-Employed", "Business Owner", "Professional"] },
+        "monthlyIncome": { "type": "number" },
+        "panMasked": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "kycStatus": { "type": "string", "enum": ["Pending", "Verified"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "phone", "city", "employmentType", "monthlyIncome", "panMasked", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "ApplicantDossier": {
+      "title": "ApplicantDossier",
+      "description": "Extended KYC, bank disbursement, and nominee dossier for an applicant.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientCode": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "dob": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "address": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "aadhaarMasked": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "panNumber": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "bankName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "bankAccountMasked": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "bankIfsc": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "nomineeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "nomineePhone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "attachedDocsSummary": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clientCode", "fullName", "email", "phone", "dob", "address", "aadhaarMasked", "panNumber", "bankName", "bankAccountMasked", "bankIfsc", "nomineeName", "nomineePhone", "attachedDocsSummary", "createdAt", "updatedAt"]
+    },
+    "LoanApplication": {
+      "title": "LoanApplication",
+      "description": "Personal or business loan application and active repayment ledger.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "loanType": { "type": "string", "enum": ["Personal Loan", "Business Loan", "Working Capital", "Medical & Emergency"] },
+        "purpose": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "principalAmount": { "type": "number" },
+        "interestRateAnnual": { "type": "number" },
+        "tenureMonths": { "type": "number" },
+        "monthlyEmi": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "paidInstallments": { "type": "number" },
+        "status": { "type": "string", "enum": ["Under Review", "Approved", "Active", "Closed"] },
+        "nextDueDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "applicationNumber", "loanType", "purpose", "principalAmount", "interestRateAnnual", "tenureMonths", "monthlyEmi", "outstandingBalance", "paidInstallments", "status", "nextDueDate", "createdAt", "updatedAt"]
+    },
+    "InsurancePolicy": {
+      "title": "InsurancePolicy",
+      "description": "Insurance protection policy issued to a Bread Finance customer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "policyNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "planName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "coverageCategory": { "type": "string", "enum": ["Term Life", "Health Guard", "Loan Shield", "Business Asset"] },
+        "sumInsured": { "type": "number" },
+        "annualPremium": { "type": "number" },
+        "nomineeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Pending", "Active", "Cancelled"] },
+        "renewalDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "policyNumber", "planName", "coverageCategory", "sumInsured", "annualPremium", "nomineeName", "status", "renewalDate", "createdAt", "updatedAt"]
+    },
+    "ClientWallet": {
+      "title": "ClientWallet",
+      "description": "Client clearing wallet balance and admin-configured withdrawal OTP state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "balance": { "type": "number" },
+        "totalCredited": { "type": "number" },
+        "totalWithdrawn": { "type": "number" },
+        "withdrawalOtp": { "type": "string", "minLength": 0, "maxLength": 12 },
+        "otpRequired": { "type": "boolean" },
+        "bankName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "bankAccountMasked": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "bankIfsc": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Active", "Hold", "Frozen"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "balance", "totalCredited", "totalWithdrawn", "withdrawalOtp", "otpRequired", "bankName", "bankAccountMasked", "bankIfsc", "status", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Audit log of admin wallet credits and OTP-verified client withdrawals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "txReference": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "type": { "type": "string", "enum": ["Credit", "Withdrawal"] },
+        "amount": { "type": "number" },
+        "note": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "bankAccountMasked": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "otpUsed": { "type": "string", "minLength": 0, "maxLength": 12 },
+        "status": { "type": "string", "enum": ["Completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "txReference", "type", "amount", "note", "bankAccountMasked", "otpUsed", "status", "createdAt"]
+    },
+    "Repayment": {
+      "title": "Repayment",
+      "description": "Recorded EMI installment payment against an active loan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "loanId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "amountPaid": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "NetBanking", "Auto-Debit NACH", "Debit Card"] },
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Completed"] },
+        "paidAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "loanId", "applicationNumber", "amountPaid", "paymentMethod", "referenceCode", "status", "paidAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Authenticated customer callback or product advisory request.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "productInterest": { "type": "string", "enum": ["Personal Loan", "Business Loan", "Insurance Coverage", "Existing Loan Support"] },
+        "message": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Pending", "Contacted", "Resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "phone", "productInterest", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/customers/{userId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Private customer KYC and income profile isolated to owner UID and admin."
+    },
+    "/applicantDossiers/{userId}": {
+      "schema": { "$ref": "#/entities/ApplicantDossier" },
+      "description": "Extended applicant KYC, bank, and nominee dossier isolated to owner UID and admin."
+    },
+    "/loanApplications/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanApplication" },
+      "description": "Customer personal and business loan applications and active balances."
+    },
+    "/insurancePolicies/{policyId}": {
+      "schema": { "$ref": "#/entities/InsurancePolicy" },
+      "description": "Customer insurance policies and coverage details."
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "#/entities/ClientWallet" },
+      "description": "Customer clearing wallet balance and admin-configured withdrawal OTP."
+    },
+    "/walletTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Wallet top-ups and OTP-verified bank withdrawal ledger."
+    },
+    "/repayments/{repaymentId}": {
+      "schema": { "$ref": "#/entities/Repayment" },
+      "description": "Immutable EMI repayment receipts linked to an owned loan application."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Authenticated callback and advisory requests."
+    }
+  }
+}
