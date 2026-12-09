@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, ShieldCheck, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import type { AppRoute } from '../types/finance';
 
 interface NavbarProps {
@@ -82,21 +82,8 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Zone 3: Admin Link + Primary Action */}
+        {/* Zone 3: Primary Action */}
         <div className="flex items-center gap-3.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleSelect('admin')}
-            className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 py-1.5 transition-colors cursor-pointer ${
-              currentRoute === 'admin'
-                ? 'text-[#8ce0df] underline underline-offset-4'
-                : 'text-white/80 hover:text-[#8ce0df]'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#8ce0df]" />
-            Admin
-          </button>
-
           <button
             type="button"
             onClick={() =>
@@ -145,14 +132,6 @@ export function Navbar({
               className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-[#0f7f8b] hover:bg-[#e6f4f6] transition-colors cursor-pointer"
             >
               Apply for Credit or Cover
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelect('admin')}
-              className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-[#062a4e] hover:bg-[#f4f7fb] inline-flex items-center gap-2 transition-colors cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4 text-[#0f7f8b]" />
-              Admin Command Center
             </button>
           </div>
         </div>
