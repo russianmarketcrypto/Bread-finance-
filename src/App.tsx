@@ -50,13 +50,19 @@ const DEFAULT_WALLET: ClientWallet = {
   status: 'Active',
 };
 
+const ADMIN_HASH = '#admin12';
+const ADMIN_USER = 'ramram12';
+const ADMIN_PASS = 'Ram@112233';
+
 function checkIsInstalledApp(): boolean {
   if (typeof window === 'undefined') return false;
   const displayModes = ['standalone', 'minimal-ui', 'fullscreen'];
   const matchesDisplayMode = displayModes.some((mode) =>
     window.matchMedia(`(display-mode: ${mode})`).matches
   );
-  const iosStandalone = Boolean((window.navigator as { standalone?: boolean }).standalone);
+  const iosStandalone = Boolean(
+    (window.navigator as { standalone?: boolean }).standalone
+  );
   const savedFlag = localStorage.getItem('bread_finance_installed') === 'true';
   return matchesDisplayMode || iosStandalone || savedFlag;
 }
@@ -69,6 +75,14 @@ function BreadFinanceApp() {
   );
   const [route, setRoute] = useState<AppRoute>('home');
   const [preset, setPreset] = useState<ApplicationPreset>(DEFAULT_PRESET);
+
+  const [isAdminHashActive, setIsAdminHashActive] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.location.hash === ADMIN_HASH : false
+  );
+  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(false);
+  const [adminUsername, setAdminUsername] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminLoginError, setAdminLoginError] = useState('');
 
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [dossier, setDossier] = useState<ApplicantDossier | null>(null);
@@ -87,6 +101,20 @@ function BreadFinanceApp() {
   const [isAppInstalled, setIsAppInstalled] = useState<boolean>(() =>
     checkIsInstalledApp()
   );
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const active = window.location.hash === ADMIN_HASH;
+      setIsAdminHashActive(active);
+      if (!active) {
+        setIsAdminUnlocked(false);
+        setAdminLoginError('');
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   useEffect(() => {
     const syncInstalledStatus = () => {
@@ -166,6 +194,22 @@ function BreadFinanceApp() {
   }, [authReady, activeUser?.uid, loadCustomerRecords]);
 
   const navigate = (nextRoute: AppRoute) => {
+    if (nextRoute === 'admin') {
+      window.location.hash = ADMIN_HASH;
+      setIsAdminHashActive(true);
+      return;
+    }
+
+    if (window.location.hash === ADMIN_HASH) {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search
+      );
+      setIsAdminHashActive(false);
+      setIsAdminUnlocked(false);
+    }
+
     if (nextRoute === 'dashboard' && !activeUser) {
       setRoute('signin');
     } else {
@@ -196,6 +240,107 @@ function BreadFinanceApp() {
     setRoute('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleAdminLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (adminUsername.trim() === ADMIN_USER && adminPassword === ADMIN_PASS) {
+      setIsAdminUnlocked(true);
+      setAdminLoginError('');
+      setAdminPassword('');
+    } else {
+      setAdminLoginError('Username അല്ലെങ്കിൽ Password തെറ്റാണ്.');
+    }
+  };
+
+  const handleExitAdmin = () => {
+    setIsAdminUnlocked(false);
+    setAdminUsername('');
+    setAdminPassword('');
+    setAdminLoginError('');
+    if (window.location.hash === ADMIN_HASH) {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search
+      );
+    }
+    setIsAdminHashActive(false);
+    navigate(activeUser ? 'dashboard' : 'home');
+  };
+
+  if (isAdminHashActive) {
+    if (isAdminUnlocked) {
+      return (
+        <div className="min-h-screen flex flex-col bg-white text-[#162b40]">
+          <main className="flex-1">
+            <AdminPanel
+              firebaseUser={firebaseUser}
+              onRefreshActiveClient={async () => {
+                if (activeUser) {
+                  await loadCustomerRecords(activeUser.uid);
+                }
+              }}
+              onExitAdmin={handleExitAdmin}
+            />
+          </main>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f4f7fb] p-4 text-[#162b40]">
+        <form
+          onSubmit={handleAdminLoginSubmit}
+          className="w-full max-w-sm bg-white border border-[#dce7f0] rounded-2xl p-6 shadow-md space-y-4"
+        >
+          <h2 className="text-lg font-extrabold text-[#05223e]">
+            Admin Login
+          </h2>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-bold text-[#385066]">
+              Username
+            </label>
+            <input
+              type="text"
+              value={adminUsername}
+              onChange={(e) => setAdminUsername(e.target.value)}
+              autoComplete="username"
+              required
+              className="w-full px-3 py-2 text-sm border border-[#cbd5e1] rounded-lg focus:outline-none focus:border-[#0f7f8b]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-bold text-[#385066]">
+              Password
+            </label>
+            <input
+              type="password"
+              value={adminPassword}
+              onChange={(e) => setAdminPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+              className="w-full px-3 py-2 text-sm border border-[#cbd5e1] rounded-lg focus:outline-none focus:border-[#0f7f8b]"
+            />
+          </div>
+
+          {adminLoginError && (
+            <p className="text-xs font-semibold text-red-600">
+              {adminLoginError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#062a4e] hover:bg-[#0f7f8b] text-white text-xs font-extrabold transition-colors cursor-pointer"
+          >
+            Login
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#162b40]">
@@ -278,18 +423,6 @@ function BreadFinanceApp() {
             }}
             onStartApplication={handleStartApplication}
             onSignOut={handleSignOut}
-          />
-        )}
-
-        {route === 'admin' && (
-          <AdminPanel
-            firebaseUser={firebaseUser}
-            onRefreshActiveClient={async () => {
-              if (activeUser) {
-                await loadCustomerRecords(activeUser.uid);
-              }
-            }}
-            onExitAdmin={() => navigate(activeUser ? 'dashboard' : 'home')}
           />
         )}
       </main>
