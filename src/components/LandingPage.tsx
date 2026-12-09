@@ -22,8 +22,10 @@ interface LandingPageProps {
   isAuthenticated: boolean;
   defaultName?: string;
   defaultPhone?: string;
+  isAppInstalled: boolean;
   onNavigate: (route: AppRoute) => void;
   onStartApplication: (preset: ApplicationPreset) => void;
+  onOpenInstallApp: () => void;
 }
 
 const FAQS = [
@@ -49,8 +51,10 @@ export function LandingPage({
   isAuthenticated,
   defaultName = '',
   defaultPhone = '',
+  isAppInstalled,
   onNavigate,
   onStartApplication,
+  onOpenInstallApp,
 }: LandingPageProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -269,21 +273,15 @@ export function LandingPage({
 
               <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-4 text-xs text-white/80">
                 <span>100% Digital e-KYC</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onStartApplication({
-                      mode: 'loan',
-                      loanType: 'Personal Loan',
-                      principalAmount: 500000,
-                      interestRateAnnual: 11.49,
-                      tenureMonths: 36,
-                    })
-                  }
-                  className="font-bold text-[#8ce0df] hover:text-white underline cursor-pointer"
-                >
-                  Start Application
-                </button>
+                {!isAppInstalled && (
+                  <button
+                    type="button"
+                    onClick={onOpenInstallApp}
+                    className="font-bold text-[#8ce0df] hover:text-white underline cursor-pointer"
+                  >
+                    Download Mobile App
+                  </button>
+                )}
               </div>
             </div>
           </div>
