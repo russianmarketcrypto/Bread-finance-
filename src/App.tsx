@@ -54,6 +54,17 @@ const ADMIN_HASH = '#admin12';
 const ADMIN_USER = 'ramram12';
 const ADMIN_PASS = 'Ram@112233';
 
+function isRunningAsInstalledApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const standaloneDisplay = ['standalone', 'minimal-ui', 'fullscreen'].some(
+    (mode) => window.matchMedia(`(display-mode: ${mode})`).matches
+  );
+  const iosStandalone = Boolean(
+    (window.navigator as { standalone?: boolean }).standalone
+  );
+  return standaloneDisplay || iosStandalone;
+}
+
 function BreadFinanceApp() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -83,7 +94,52 @@ function BreadFinanceApp() {
   const [loadingData, setLoadingData] = useState(false);
 
   const [openCookie, setOpenCookie] = useState(false);
+  const [openInstall, setOpenInstall] = useState(false);
   const [openPrivacy, setOpenPrivacy] = useState(false);
+  const [isAppInstalled, setIsAppInstalled] = useState<boolean>(() =>
+    isRunningAsInstalledApp()
+  );
+
+  useEffect(() => {
+    const syncInstallState = () => {
+      setIsAppInstalled(isRunningAsInstalledApp());
+    };
+
+    const handleBeforeInstallPrompt = () => {
+      // Browser-ൽ install prompt ലഭ്യമാണെങ്കിൽ ആപ്പ് നിലവിൽ install ചെയ്തിട്ടില്ല എന്ന് അർത്ഥം
+      setIsAppInstalled(isRunningAsInstalledApp());
+    };
+
+    const handleAppInstalled = () => {
+      setIsAppInstalled(true);
+      setOpenInstall(false);
+    };
+
+    const mediaQuery = window.matchMedia('(display-mode: standalone)');
+    syncInstallState();
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    window.addEventListener('focus', syncInstallState);
+    document.addEventListener('visibilitychange', syncInstallState);
+    mediaQuery.addEventListener('change', syncInstallState);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('focus', syncInstallState);
+      document.removeEventListener('visibilitychange', syncInstallState);
+      mediaQuery.removeEventListener('change', syncInstallState);
+    };
+  }, []);
+
+  const handleOpenInstallApp = useCallback(() => {
+    const installedNow = isRunningAsInstalledApp();
+    setIsAppInstalled(installedNow);
+    if (!installedNow) {
+      setOpenInstall(true);
+    }
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -306,8 +362,10 @@ function BreadFinanceApp() {
             isAuthenticated={Boolean(firebaseUser)}
             defaultName={profile?.fullName || activeUser?.displayName || ''}
             defaultPhone={profile?.phone || ''}
+            isAppInstalled={isAppInstalled}
             onNavigate={navigate}
             onStartApplication={handleStartApplication}
+            onOpenInstallApp={handleOpenInstallApp}
           />
         )}
 
@@ -377,14 +435,20 @@ function BreadFinanceApp() {
 
       <Footer
         onNavigate={navigate}
+        isAppInstalled={isAppInstalled}
         onOpenCookieSettings={() => setOpenCookie(true)}
+        onOpenInstallApp={handleOpenInstallApp}
         onOpenPrivacy={() => setOpenPrivacy(true)}
       />
 
       <ConsentAndAppPrompts
         externalOpenCookie={openCookie}
+        externalOpenInstall={openInstall}
         externalOpenPrivacy={openPrivacy}
+        isAppInstalled={isAppInstalled}
+        onAppInstalled={() => setIsAppInstalled(true)}
         onCloseCookie={() => setOpenCookie(false)}
+        onCloseInstall={() => setOpenInstall(false)}
         onClosePrivacy={() => setOpenPrivacy(false)}
       />
     </div>
