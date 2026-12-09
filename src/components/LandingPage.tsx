@@ -24,7 +24,6 @@ interface LandingPageProps {
   defaultPhone?: string;
   onNavigate: (route: AppRoute) => void;
   onStartApplication: (preset: ApplicationPreset) => void;
-  onOpenInstallApp: () => void;
 }
 
 const FAQS = [
@@ -52,7 +51,6 @@ export function LandingPage({
   defaultPhone = '',
   onNavigate,
   onStartApplication,
-  onOpenInstallApp,
 }: LandingPageProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -273,10 +271,18 @@ export function LandingPage({
                 <span>100% Digital e-KYC</span>
                 <button
                   type="button"
-                  onClick={onOpenInstallApp}
+                  onClick={() =>
+                    onStartApplication({
+                      mode: 'loan',
+                      loanType: 'Personal Loan',
+                      principalAmount: 500000,
+                      interestRateAnnual: 11.49,
+                      tenureMonths: 36,
+                    })
+                  }
                   className="font-bold text-[#8ce0df] hover:text-white underline cursor-pointer"
                 >
-                  Download Mobile App
+                  Start Application
                 </button>
               </div>
             </div>
@@ -284,7 +290,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* 1b. Light Quick-Metrics Strip (mirrors reference fold transition) */}
+      {/* 1b. Light Quick-Metrics Strip */}
       <section className="bg-white border-b border-[#dce7f0] py-8">
         <div className="max-w-[1200px] mx-auto px-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -453,25 +459,28 @@ export function LandingPage({
                   className="w-full h-full object-cover"
                 />
               </div>
-              <div className="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-center gap-4">
-                <p className="text-xs font-semibold text-[#0f7f8b]">
-                  03. Digital Insurance Protection · Instant e-Policy Issuance
-                </p>
-                <h3 className="text-2xl font-bold text-[#05223e]">
-                  Term Life, Health Guard &amp; Loan Shield Protection
-                </h3>
-                <p className="text-sm text-[#385066] max-w-2xl leading-relaxed">
-                  Safeguard your family and business assets with cashless
-                  hospitalization across 10,000+ network hospitals, pure term life
-                  cover up to ₹5 Crore, and automated EMI protection riders.
-                </p>
+              <div className="lg:col-span-7 p-7 flex flex-col justify-between gap-5">
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-[#0f7f8b]">
+                    03. Protection &amp; Insurance · Term Life, Health &amp; Loan
+                    Shield
+                  </p>
+                  <h3 className="text-2xl font-bold text-[#05223e]">
+                    Comprehensive Family &amp; Repayment Protection
+                  </h3>
+                  <p className="text-sm text-[#385066] leading-relaxed">
+                    Lock in high-sum-assured term life cover, cashless health
+                    hospitalization across 10,000+ network hospitals, and Loan
+                    Shield riders with instant policy issuance.
+                  </p>
+                </div>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => onNavigate('insurance')}
                     className="px-5 py-2.5 rounded-full bg-[#0f7f8b] hover:bg-[#0a636d] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    Compare Coverage Plans
+                    View Insurance Plans
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                   <button
@@ -479,14 +488,14 @@ export function LandingPage({
                     onClick={() =>
                       onStartApplication({
                         mode: 'insurance',
-                        coverageCategory: 'Health Guard',
-                        planName: 'Bread Health Guard Family Floater',
-                        sumInsured: 1000000,
+                        insuranceType: 'Health Guard',
+                        coverageAmount: 1500000,
+                        tenureYears: 5,
                       })
                     }
                     className="px-5 py-2.5 rounded-full border border-[#c5d8e6] text-[#062a4e] hover:bg-[#f4f7fb] text-xs font-bold transition-colors cursor-pointer"
                   >
-                    Protect Now
+                    Buy Policy
                   </button>
                 </div>
               </div>
@@ -495,308 +504,220 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* 3. Signature Curved Navy Band */}
-      <section className="bf-curved-navy-band">
-        <div className="max-w-[1200px] mx-auto px-5 relative z-10">
-          <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#8ce0df]">
-              Why Borrowers Choose Bread Finance
-            </p>
-            <h2 className="text-3xl font-extrabold text-white">
-              Transparent terms without branch visits
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center px-4">
-              <div className="bf-medallion-icon">
-                <FileCheck2 className="w-8 h-8" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">
-                100% Paperless e-KYC
-              </h3>
-              <p className="text-sm text-white/80 leading-relaxed">
-                Verify identity securely with PAN, Aadhaar OTP, and digital
-                statement retrieval in under 3 minutes.
-              </p>
-            </div>
-
-            <div className="text-center px-4">
-              <div className="bf-medallion-icon">
-                <Zap className="w-8 h-8" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">
-                Instant Decisioning
-              </h3>
-              <p className="text-sm text-white/80 leading-relaxed">
-                Receive clear APR disclosures, exact processing fees, and
-                sanction terms upfront before signing.
-              </p>
-            </div>
-
-            <div className="text-center px-4">
-              <div className="bf-medallion-icon">
-                <ShieldCheck className="w-8 h-8" />
-              </div>
-              <h3 className="text-lg font-bold text-white mb-2">
-                RBI-Regulated Security
-              </h3>
-              <p className="text-sm text-white/80 leading-relaxed">
-                Bank-grade encryption, strict data isolation, and transparent
-                grievance redressal standards.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Interactive EMI Calculator */}
-      <section id="emi-planner" className="py-14 bg-white">
-        <div className="max-w-[1200px] mx-auto px-5">
-          <EmiCalculator onApplyWithTerms={onStartApplication} />
-        </div>
-      </section>
-
-      {/* 5. Signature 3-Step Stacked Flow */}
-      <section className="py-14 bg-[#f4f7fb] border-t border-b border-[#dce7f0]">
-        <div className="max-w-[920px] mx-auto px-5 space-y-8">
-          <div className="text-center space-y-2">
+      {/* 3. How Bread Finance Works */}
+      <section className="py-14 bg-white">
+        <div className="max-w-[1200px] mx-auto px-5 space-y-8">
+          <div className="max-w-2xl space-y-1.5">
             <p className="text-xs font-bold uppercase tracking-wider text-[#0f7f8b]">
-              Digital Onboarding
+              Three-Step Digital Journey
             </p>
-            <h2 className="text-3xl font-extrabold text-[#05223e]">
-              From application to disbursement in 3 steps
+            <h2 className="text-3xl font-extrabold text-[#05223e] tracking-tight">
+              From eligibility check to disbursal without branch queues
             </h2>
           </div>
 
-          <div className="rounded-[22px] overflow-hidden border border-[#dce7f0] shadow-[0_10px_30px_rgba(6,42,78,0.08)]">
-            <div className="bg-[#062a4e] text-white p-7 sm:p-9">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#8ce0df] mb-1">
-                Step 01
-              </p>
-              <h3 className="text-xl font-bold mb-1.5">
-                Configure your loan or insurance plan
-              </h3>
-              <p className="text-sm text-white/80 max-w-2xl">
-                Choose your desired principal, repayment tenure, or family
-                protection cover and inspect the exact monthly installment.
-              </p>
-            </div>
-
-            <div className="bg-[#0f7f8b] text-white p-7 sm:p-9">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#e6f4f6] mb-1">
-                Step 02
-              </p>
-              <h3 className="text-xl font-bold mb-1.5">
-                Complete digital KYC &amp; income verification
-              </h3>
-              <p className="text-sm text-white/90 max-w-2xl">
-                Sign in with your Google account, confirm your PAN and monthly
-                income profile, and review your Key Fact Statement (KFS).
-              </p>
-            </div>
-
-            <div className="bg-white text-[#062a4e] p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#0f7f8b] mb-1">
-                  Step 03
-                </p>
-                <h3 className="text-xl font-bold mb-1.5">
-                  Instant disbursement &amp; portal tracking
-                </h3>
-                <p className="text-sm text-[#385066] max-w-xl">
-                  Manage active EMIs, download repayment receipts, and update
-                  policy nominees anytime from your Customer Portal.
-                </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl bg-[#f4f7fb] border border-[#dce7f0] space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#062a4e] text-white flex items-center justify-center">
+                <Calculator className="w-5 h-5" />
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  onStartApplication({
-                    mode: 'loan',
-                    loanType: 'Personal Loan',
-                    principalAmount: 500000,
-                    interestRateAnnual: 11.49,
-                    tenureMonths: 36,
-                  })
-                }
-                className="px-6 py-3 rounded-full bg-[#062a4e] hover:bg-[#05223e] text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-              >
-                Start Application
-              </button>
+              <h3 className="text-lg font-bold text-[#05223e]">
+                1. Configure Amount &amp; Tenure
+              </h3>
+              <p className="text-sm text-[#385066] leading-relaxed">
+                Pick your loan amount, repayment tenure, or insurance cover and
+                preview exact monthly EMIs and total interest upfront.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-[#f4f7fb] border border-[#dce7f0] space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#0f7f8b] text-white flex items-center justify-center">
+                <FileCheck2 className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-bold text-[#05223e]">
+                2. Instant Digital KYC &amp; Verification
+              </h3>
+              <p className="text-sm text-[#385066] leading-relaxed">
+                Complete paperless PAN, Aadhaar e-KYC, income or GST details,
+                and bank verification in one guided flow.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-[#f4f7fb] border border-[#dce7f0] space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#062a4e] text-white flex items-center justify-center">
+                <Zap className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-bold text-[#05223e]">
+                3. Rapid Sanction &amp; Account Credit
+              </h3>
+              <p className="text-sm text-[#385066] leading-relaxed">
+                Once approved, track your sanction status, repayments, and
+                policy certificates directly inside your borrower dashboard.
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 6. FAQ Accordion Shell + Advisory Callback Form */}
-      <section className="py-16 bg-white">
-        <div className="max-w-[1200px] mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* FAQ Shell */}
-          <div className="lg:col-span-7 rounded-[22px] overflow-hidden border border-[#dce7f0] shadow-[0_10px_30px_rgba(6,42,78,0.06)] bg-white">
-            <div className="bg-[#062a4e] text-white px-7 py-6">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#8ce0df] mb-1">
-                Common Questions
+      {/* 4. Interactive EMI & Coverage Planner */}
+      <section
+        id="emi-planner"
+        className="py-14 bg-[#f4f7fb] border-t border-b border-[#dce7f0]"
+      >
+        <div className="max-w-[1200px] mx-auto px-5 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#0f7f8b] mb-1">
+                Interactive Repayment Estimator
               </p>
-              <h2 className="text-2xl font-bold">
-                Credit &amp; Policy Disclosures
+              <h2 className="text-3xl font-extrabold text-[#05223e] tracking-tight">
+                Plan your monthly EMI before applying
               </h2>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('calculator')}
+              className="text-xs font-bold text-[#0f7f8b] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              Open Full Calculator Suite
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-            <div className="divide-y divide-[#e6edf3]">
-              {FAQS.map((item, idx) => {
-                const isOpen = openFaqIndex === idx;
-                return (
-                  <div key={item.q} className="bg-white">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenFaqIndex(isOpen ? null : idx)
-                      }
-                      aria-expanded={isOpen}
-                      className="w-full px-7 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#f8fbfd] transition-colors cursor-pointer"
-                    >
-                      <span className="text-sm sm:text-base font-bold text-[#05223e]">
-                        {item.q}
-                      </span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-[#0f7f8b] shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="px-7 pb-5 text-sm text-[#385066] leading-relaxed">
-                        {item.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+          <EmiCalculator onProceedWithPreset={onStartApplication} />
+        </div>
+      </section>
+
+      {/* 5. Why Borrowers Choose Bread Finance + Callback Form */}
+      <section className="py-14 bg-white">
+        <div className="max-w-[1200px] mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-6 space-y-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0f7f8b]">
+              Why Borrowers Choose Bread Finance
+            </p>
+            <h2 className="text-3xl font-extrabold text-[#05223e] tracking-tight">
+              Transparent terms, bank-grade security, and dedicated support
+            </h2>
+
+            <div className="space-y-3.5 text-sm text-[#385066]">
+              <div className="p-4 rounded-2xl bg-[#f4f7fb] border border-[#dce7f0] flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-[#0f7f8b] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-[#05223e]">
+                    Upfront Fee &amp; Interest Disclosure
+                  </p>
+                  <p className="text-xs text-[#4b647d] mt-0.5 leading-relaxed">
+                    Every processing charge, APR, and EMI schedule is shown
+                    clearly before you submit or sign.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#f4f7fb] border border-[#dce7f0] flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#0f7f8b] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-[#05223e]">
+                    Unified Loan &amp; Insurance Dashboard
+                  </p>
+                  <p className="text-xs text-[#4b647d] mt-0.5 leading-relaxed">
+                    Manage active applications, EMI due dates, wallet payouts,
+                    and insurance cover from one place.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Advisory Callback Form */}
-          <div className="lg:col-span-5 bg-[#f4f7fb] border border-[#dce7f0] rounded-[22px] p-7 sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#0f7f8b] mb-1">
-              Relationship Desk
-            </p>
-            <h2 className="text-2xl font-bold text-[#05223e] mb-2">
-              Request a specialist callback
-            </h2>
-            <p className="text-sm text-[#4b647d] mb-6">
-              Need help structuring a higher business credit limit or family
-              insurance rider? Leave your details for a callback within 2
-              business hours.
-            </p>
+          <div className="lg:col-span-6 bg-[#f4f7fb] border border-[#dce7f0] rounded-[22px] p-6 sm:p-7 space-y-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#0f7f8b]">
+                Request Advisory Callback
+              </p>
+              <h3 className="text-xl font-bold text-[#05223e] mt-0.5">
+                Speak with a loan or protection specialist
+              </h3>
+            </div>
 
             {submittedRef ? (
-              <div className="bg-white border border-[#dce7f0] rounded-2xl p-6 space-y-3">
-                <div className="inline-flex items-center gap-2 text-[#15803d] font-bold text-sm">
-                  <CheckCircle2 className="w-5 h-5" />
-                  Callback Request Confirmed
-                </div>
-                <p className="text-sm text-[#385066]">
-                  Reference ID:{' '}
-                  <span className="font-mono-num font-bold text-[#05223e]">
-                    {submittedRef}
-                  </span>
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-2">
+                <p className="text-sm font-bold">
+                  Callback request logged ({submittedRef})
                 </p>
-                <p className="text-xs text-[#4b647d]">
-                  A Bread Finance credit advisor will reach out on{' '}
-                  <span className="font-mono-num font-semibold">{phone}</span>.
+                <p className="text-xs leading-relaxed">
+                  Our team will reach out shortly regarding your{' '}
+                  <strong>{productInterest}</strong> inquiry.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSubmittedRef(null)}
-                  className="text-xs font-bold text-[#0f7f8b] hover:underline cursor-pointer pt-1"
+                  className="text-xs font-bold underline cursor-pointer"
                 >
-                  Submit another request
+                  Send another inquiry
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleInquirySubmit} className="space-y-5">
-                <div>
-                  <label
-                    htmlFor="cb-name"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#4b647d] mb-1"
-                  >
-                    Full Name
-                  </label>
-                  <input
-                    id="cb-name"
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Ananya Deshmukh"
-                    className="bf-underline-input"
-                  />
+              <form onSubmit={handleInquirySubmit} className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-[#385066] mb-1">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Enter your name"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#cbd5e1] rounded-xl focus:outline-none focus:border-[#0f7f8b]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#385066] mb-1">
+                      Mobile Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#cbd5e1] rounded-xl focus:outline-none focus:border-[#0f7f8b]"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="cb-phone"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#4b647d] mb-1"
-                  >
-                    Mobile Number
-                  </label>
-                  <input
-                    id="cb-phone"
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98200 11223"
-                    className="bf-underline-input font-mono-num"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="cb-interest"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#4b647d] mb-1"
-                  >
+                  <label className="block text-xs font-bold text-[#385066] mb-1">
                     Product Interest
                   </label>
                   <select
-                    id="cb-interest"
                     value={productInterest}
                     onChange={(e) =>
                       setProductInterest(e.target.value as ProductInterest)
                     }
-                    className="bf-underline-input"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#cbd5e1] rounded-xl focus:outline-none focus:border-[#0f7f8b]"
                   >
                     <option value="Personal Loan">Personal Loan</option>
                     <option value="Business Loan">Business Loan</option>
-                    <option value="Insurance Coverage">
-                      Insurance Coverage
-                    </option>
-                    <option value="Existing Loan Support">
-                      Existing Loan Support
-                    </option>
+                    <option value="Term Life Insurance">Term Life Insurance</option>
+                    <option value="Health Guard">Health Guard</option>
+                    <option value="Loan Shield">Loan Shield</option>
                   </select>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="cb-msg"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#4b647d] mb-1"
-                  >
+                  <label className="block text-xs font-bold text-[#385066] mb-1">
                     Requirement Note
                   </label>
-                  <input
-                    id="cb-msg"
-                    type="text"
+                  <textarea
+                    rows={3}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Target amount, tenure, or coverage query"
-                    className="bf-underline-input"
+                    placeholder="Approximate amount, tenure, or coverage question..."
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#cbd5e1] rounded-xl focus:outline-none focus:border-[#0f7f8b]"
                   />
                 </div>
 
                 {formError && (
-                  <p className="text-xs font-semibold text-[#dc2626]">
+                  <p className="text-xs font-semibold text-red-600">
                     {formError}
                   </p>
                 )}
@@ -804,12 +725,73 @@ export function LandingPage({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 px-6 rounded-full bg-[#062a4e] hover:bg-[#05223e] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer"
+                  className="w-full py-3 px-5 rounded-xl bg-[#062a4e] hover:bg-[#0f7f8b] disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold transition-colors cursor-pointer"
                 >
-                  {submitting ? 'Submitting...' : 'Request Specialist Callback'}
+                  {submitting ? 'Submitting...' : 'Request Callback'}
                 </button>
               </form>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. FAQ Section */}
+      <section className="py-14 bg-[#f4f7fb] border-t border-[#dce7f0]">
+        <div className="max-w-[900px] mx-auto px-5 space-y-6">
+          <div className="space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0f7f8b]">
+              Frequently Asked Questions
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#05223e]">
+              Clear answers before you get started
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="bg-white border border-[#dce7f0] rounded-2xl overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-[#05223e] cursor-pointer"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#4b647d] shrink-0 transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 text-xs sm:text-sm text-[#385066] leading-relaxed border-t border-[#f1f5f9] pt-3">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-4 text-xs text-[#4b647d]">
+            <span>
+              {isAuthenticated
+                ? 'Your account session is active.'
+                : 'Ready to check your offer or view your borrower portal?'}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate(isAuthenticated ? 'dashboard' : 'signin')
+              }
+              className="font-bold text-[#062a4e] hover:text-[#0f7f8b] underline cursor-pointer"
+            >
+              {isAuthenticated ? 'Go to Dashboard' : 'Sign in to Portal'}
+            </button>
           </div>
         </div>
       </section>
