@@ -2,13 +2,17 @@ import type { AppRoute } from '../types/finance';
 
 interface FooterProps {
   onNavigate: (route: AppRoute) => void;
+  isAppInstalled: boolean;
   onOpenCookieSettings: () => void;
+  onOpenInstallApp: () => void;
   onOpenPrivacy: () => void;
 }
 
 export function Footer({
   onNavigate,
+  isAppInstalled,
   onOpenCookieSettings,
+  onOpenInstallApp,
   onOpenPrivacy,
 }: FooterProps) {
   return (
@@ -97,6 +101,15 @@ export function Footer({
             rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-4">
+            {!isAppInstalled && (
+              <button
+                type="button"
+                onClick={onOpenInstallApp}
+                className="hover:text-white underline cursor-pointer"
+              >
+                Get Mobile App
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenCookieSettings}
