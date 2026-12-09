@@ -3,14 +3,12 @@ import type { AppRoute } from '../types/finance';
 interface FooterProps {
   onNavigate: (route: AppRoute) => void;
   onOpenCookieSettings: () => void;
-  onOpenInstallApp: () => void;
   onOpenPrivacy: () => void;
 }
 
 export function Footer({
   onNavigate,
   onOpenCookieSettings,
-  onOpenInstallApp,
   onOpenPrivacy,
 }: FooterProps) {
   return (
@@ -99,20 +97,6 @@ export function Footer({
             rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => onNavigate('admin')}
-              className="hover:text-white underline cursor-pointer"
-            >
-              Admin Panel
-            </button>
-            <button
-              type="button"
-              onClick={onOpenInstallApp}
-              className="hover:text-white underline cursor-pointer"
-            >
-              Get Mobile App
-            </button>
             <button
               type="button"
               onClick={onOpenCookieSettings}
