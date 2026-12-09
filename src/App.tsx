@@ -50,6 +50,17 @@ const DEFAULT_WALLET: ClientWallet = {
   status: 'Active',
 };
 
+function checkIsInstalledApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const displayModes = ['standalone', 'minimal-ui', 'fullscreen'];
+  const matchesDisplayMode = displayModes.some((mode) =>
+    window.matchMedia(`(display-mode: ${mode})`).matches
+  );
+  const iosStandalone = Boolean((window.navigator as { standalone?: boolean }).standalone);
+  const savedFlag = localStorage.getItem('bread_finance_installed') === 'true';
+  return matchesDisplayMode || iosStandalone || savedFlag;
+}
+
 function BreadFinanceApp() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -73,6 +84,38 @@ function BreadFinanceApp() {
   const [openCookie, setOpenCookie] = useState(false);
   const [openInstall, setOpenInstall] = useState(false);
   const [openPrivacy, setOpenPrivacy] = useState(false);
+  const [isAppInstalled, setIsAppInstalled] = useState<boolean>(() =>
+    checkIsInstalledApp()
+  );
+
+  useEffect(() => {
+    const syncInstalledStatus = () => {
+      setIsAppInstalled(checkIsInstalledApp());
+    };
+
+    const handleAppInstalled = () => {
+      localStorage.setItem('bread_finance_installed', 'true');
+      setIsAppInstalled(true);
+      setOpenInstall(false);
+    };
+
+    syncInstalledStatus();
+    window.addEventListener('appinstalled', handleAppInstalled);
+    window.addEventListener('focus', syncInstalledStatus);
+
+    return () => {
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('focus', syncInstalledStatus);
+    };
+  }, []);
+
+  const handleOpenInstallApp = useCallback(() => {
+    if (checkIsInstalledApp()) {
+      setIsAppInstalled(true);
+      return;
+    }
+    setOpenInstall(true);
+  }, []);
 
   const activeUser: PortalUser | null = firebaseUser
     ? {
@@ -170,7 +213,7 @@ function BreadFinanceApp() {
             defaultPhone={profile?.phone || ''}
             onNavigate={navigate}
             onStartApplication={handleStartApplication}
-            onOpenInstallApp={() => setOpenInstall(true)}
+            onOpenInstallApp={handleOpenInstallApp}
           />
         )}
 
@@ -214,7 +257,7 @@ function BreadFinanceApp() {
               setRoute('dashboard');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onOpenInstallApp={() => setOpenInstall(true)}
+            onOpenInstallApp={handleOpenInstallApp}
             onCancel={() => navigate(activeUser ? 'dashboard' : 'home')}
           />
         )}
@@ -254,18 +297,20 @@ function BreadFinanceApp() {
       <Footer
         onNavigate={navigate}
         onOpenCookieSettings={() => setOpenCookie(true)}
-        onOpenInstallApp={() => setOpenInstall(true)}
+        onOpenInstallApp={handleOpenInstallApp}
         onOpenPrivacy={() => setOpenPrivacy(true)}
       />
 
-      <ConsentAndAppPrompts
-        externalOpenCookie={openCookie}
-        externalOpenInstall={openInstall}
-        externalOpenPrivacy={openPrivacy}
-        onCloseCookie={() => setOpenCookie(false)}
-        onCloseInstall={() => setOpenInstall(false)}
-        onClosePrivacy={() => setOpenPrivacy(false)}
-      />
+      {!isAppInstalled && (
+        <ConsentAndAppPrompts
+          externalOpenCookie={openCookie}
+          externalOpenInstall={openInstall}
+          externalOpenPrivacy={openPrivacy}
+          onCloseCookie={() => setOpenCookie(false)}
+          onCloseInstall={() => setOpenInstall(false)}
+          onClosePrivacy={() => setOpenPrivacy(false)}
+        />
+      )}
     </div>
   );
 }
