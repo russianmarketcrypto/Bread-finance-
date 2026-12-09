@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { AdminPanel } from './components/AdminPanel';
 import { ApplicationWizard } from './components/ApplicationWizard';
@@ -54,19 +54,6 @@ const ADMIN_HASH = '#admin12';
 const ADMIN_USER = 'ramram12';
 const ADMIN_PASS = 'Ram@112233';
 
-function checkIsInstalledApp(): boolean {
-  if (typeof window === 'undefined') return false;
-  const displayModes = ['standalone', 'minimal-ui', 'fullscreen'];
-  const matchesDisplayMode = displayModes.some((mode) =>
-    window.matchMedia(`(display-mode: ${mode})`).matches
-  );
-  const iosStandalone = Boolean(
-    (window.navigator as { standalone?: boolean }).standalone
-  );
-  const savedFlag = localStorage.getItem('bread_finance_installed') === 'true';
-  return matchesDisplayMode || iosStandalone || savedFlag;
-}
-
 function BreadFinanceApp() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -96,11 +83,7 @@ function BreadFinanceApp() {
   const [loadingData, setLoadingData] = useState(false);
 
   const [openCookie, setOpenCookie] = useState(false);
-  const [openInstall, setOpenInstall] = useState(false);
   const [openPrivacy, setOpenPrivacy] = useState(false);
-  const [isAppInstalled, setIsAppInstalled] = useState<boolean>(() =>
-    checkIsInstalledApp()
-  );
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -114,35 +97,6 @@ function BreadFinanceApp() {
 
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  useEffect(() => {
-    const syncInstalledStatus = () => {
-      setIsAppInstalled(checkIsInstalledApp());
-    };
-
-    const handleAppInstalled = () => {
-      localStorage.setItem('bread_finance_installed', 'true');
-      setIsAppInstalled(true);
-      setOpenInstall(false);
-    };
-
-    syncInstalledStatus();
-    window.addEventListener('appinstalled', handleAppInstalled);
-    window.addEventListener('focus', syncInstalledStatus);
-
-    return () => {
-      window.removeEventListener('appinstalled', handleAppInstalled);
-      window.removeEventListener('focus', syncInstalledStatus);
-    };
-  }, []);
-
-  const handleOpenInstallApp = useCallback(() => {
-    if (checkIsInstalledApp()) {
-      setIsAppInstalled(true);
-      return;
-    }
-    setOpenInstall(true);
   }, []);
 
   const activeUser: PortalUser | null = firebaseUser
@@ -194,11 +148,7 @@ function BreadFinanceApp() {
   }, [authReady, activeUser?.uid, loadCustomerRecords]);
 
   const navigate = (nextRoute: AppRoute) => {
-    if (nextRoute === 'admin') {
-      window.location.hash = ADMIN_HASH;
-      setIsAdminHashActive(true);
-      return;
-    }
+    const safeRoute: AppRoute = nextRoute === 'admin' ? 'home' : nextRoute;
 
     if (window.location.hash === ADMIN_HASH) {
       window.history.replaceState(
@@ -210,10 +160,10 @@ function BreadFinanceApp() {
       setIsAdminUnlocked(false);
     }
 
-    if (nextRoute === 'dashboard' && !activeUser) {
+    if (safeRoute === 'dashboard' && !activeUser) {
       setRoute('signin');
     } else {
-      setRoute(nextRoute);
+      setRoute(safeRoute);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -265,7 +215,7 @@ function BreadFinanceApp() {
       );
     }
     setIsAdminHashActive(false);
-    navigate(activeUser ? 'dashboard' : 'home');
+    setRoute(activeUser ? 'dashboard' : 'home');
   };
 
   if (isAdminHashActive) {
@@ -358,7 +308,6 @@ function BreadFinanceApp() {
             defaultPhone={profile?.phone || ''}
             onNavigate={navigate}
             onStartApplication={handleStartApplication}
-            onOpenInstallApp={handleOpenInstallApp}
           />
         )}
 
@@ -383,7 +332,7 @@ function BreadFinanceApp() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onStartNewApplication={() => handleStartApplication(DEFAULT_PRESET)}
-            onOpenAdmin={() => navigate('admin')}
+            onOpenAdmin={() => navigate('home')}
           />
         )}
 
@@ -402,7 +351,6 @@ function BreadFinanceApp() {
               setRoute('dashboard');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onOpenInstallApp={handleOpenInstallApp}
             onCancel={() => navigate(activeUser ? 'dashboard' : 'home')}
           />
         )}
@@ -430,20 +378,15 @@ function BreadFinanceApp() {
       <Footer
         onNavigate={navigate}
         onOpenCookieSettings={() => setOpenCookie(true)}
-        onOpenInstallApp={handleOpenInstallApp}
         onOpenPrivacy={() => setOpenPrivacy(true)}
       />
 
-      {!isAppInstalled && (
-        <ConsentAndAppPrompts
-          externalOpenCookie={openCookie}
-          externalOpenInstall={openInstall}
-          externalOpenPrivacy={openPrivacy}
-          onCloseCookie={() => setOpenCookie(false)}
-          onCloseInstall={() => setOpenInstall(false)}
-          onClosePrivacy={() => setOpenPrivacy(false)}
-        />
-      )}
+      <ConsentAndAppPrompts
+        externalOpenCookie={openCookie}
+        externalOpenPrivacy={openPrivacy}
+        onCloseCookie={() => setOpenCookie(false)}
+        onClosePrivacy={() => setOpenPrivacy(false)}
+      />
     </div>
   );
 }
