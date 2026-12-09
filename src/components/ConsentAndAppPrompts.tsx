@@ -1,18 +1,42 @@
 import { useEffect, useState } from 'react';
-import { Check, Cookie, ShieldCheck, X } from 'lucide-react';
+import {
+  Check,
+  Cookie,
+  Download,
+  ShieldCheck,
+  Smartphone,
+  X,
+} from 'lucide-react';
 import { saveConsentAndApply } from '../lib/analyticsLoader';
+
+declare global {
+  interface Window {
+    __deferredPWAInstallPrompt?: {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+    } | null;
+  }
+}
 
 interface ConsentAndAppPromptsProps {
   externalOpenCookie: boolean;
+  externalOpenInstall: boolean;
   externalOpenPrivacy: boolean;
+  isAppInstalled: boolean;
+  onAppInstalled: () => void;
   onCloseCookie: () => void;
+  onCloseInstall: () => void;
   onClosePrivacy: () => void;
 }
 
 export function ConsentAndAppPrompts({
   externalOpenCookie,
+  externalOpenInstall,
   externalOpenPrivacy,
+  isAppInstalled,
+  onAppInstalled,
   onCloseCookie,
+  onCloseInstall,
   onClosePrivacy,
 }: ConsentAndAppPromptsProps) {
   const [showCookieCard, setShowCookieCard] = useState(true);
@@ -22,7 +46,33 @@ export function ConsentAndAppPrompts({
   const [cookieSavedNotice, setCookieSavedNotice] = useState<string | null>(
     null
   );
+
+  const [installInstructions, setInstallInstructions] = useState(false);
+  const [installConfirmed, setInstallConfirmed] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      window.__deferredPWAInstallPrompt = e as unknown as {
+        prompt: () => Promise<void>;
+        userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+      };
+    };
+
+    const onInstalled = () => {
+      window.__deferredPWAInstallPrompt = null;
+      setInstallConfirmed(true);
+      onAppInstalled();
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, [onAppInstalled]);
 
   useEffect(() => {
     if (externalOpenCookie) {
@@ -31,6 +81,16 @@ export function ConsentAndAppPrompts({
       onCloseCookie();
     }
   }, [externalOpenCookie, onCloseCookie]);
+
+  useEffect(() => {
+    if (externalOpenInstall) {
+      if (!isAppInstalled) {
+        setInstallInstructions(false);
+        setInstallConfirmed(false);
+      }
+      onCloseInstall();
+    }
+  }, [externalOpenInstall, isAppInstalled, onCloseInstall]);
 
   useEffect(() => {
     if (externalOpenPrivacy) {
@@ -52,10 +112,31 @@ export function ConsentAndAppPrompts({
     }, 450);
   };
 
+  const handleInstallClick = async () => {
+    if (isAppInstalled) return;
+
+    const deferred = window.__deferredPWAInstallPrompt;
+    if (deferred) {
+      try {
+        await deferred.prompt();
+        const choice = await deferred.userChoice;
+        window.__deferredPWAInstallPrompt = null;
+        if (choice.outcome === 'accepted') {
+          setInstallConfirmed(true);
+          onAppInstalled();
+          return;
+        }
+      } catch {
+        // Fallback to manual instructions below
+      }
+    }
+    setInstallInstructions(true);
+  };
+
   return (
     <>
-      {showCookieCard && (
-        <div className="fixed inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-6 z-50 pointer-events-none flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+      <div className="fixed inset-x-3 bottom-3 sm:inset-x-6 sm:bottom-6 z-50 pointer-events-none flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+        {showCookieCard ? (
           <div
             role="dialog"
             aria-modal="false"
@@ -164,8 +245,70 @@ export function ConsentAndAppPrompts({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="hidden lg:block" />
+        )}
+
+        {!isAppInstalled && (
+          <div
+            role="dialog"
+            aria-modal="false"
+            aria-label="Get the Bread Finance app"
+            className="pointer-events-auto w-full lg:w-[410px] bg-[#062a4e] text-white border border-white/15 rounded-[20px] p-5 sm:p-6 shadow-[0_24px_55px_rgba(6,42,78,0.45)] animate-page-fade"
+          >
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#0f7f8b] text-white flex items-center justify-center shrink-0">
+                <Smartphone className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-extrabold text-white">
+                  Get the Bread Finance app
+                </h3>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  Install the Bread Finance app on your phone for faster access to
+                  your EMI tracker, loan receipts, and policies.
+                </p>
+              </div>
+            </div>
+
+            {installConfirmed ? (
+              <div className="mt-4 p-3 rounded-xl bg-white/10 text-xs font-semibold text-[#8ce0df] flex items-center gap-2">
+                <Check className="w-4 h-4" />
+                Bread Finance app installation started on your device.
+              </div>
+            ) : (
+              <>
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={handleInstallClick}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#0f7f8b] hover:bg-[#0a636d] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    Download App
+                  </button>
+                </div>
+
+                {installInstructions ? (
+                  <p className="mt-3 text-[11px] text-white/80 leading-relaxed">
+                    In Chrome on Android, tap the browser menu (⋮) and choose{' '}
+                    <strong className="text-white">Install app</strong> or{' '}
+                    <strong className="text-white">Add to Home screen</strong>.
+                    On iPhone Safari, tap{' '}
+                    <strong className="text-white">Share</strong> then{' '}
+                    <strong className="text-white">Add to Home Screen</strong>.
+                  </p>
+                ) : (
+                  <p className="mt-3 text-[11px] text-white/60 leading-relaxed">
+                    Install directly to your Android or iOS home screen, or keep
+                    using the website instead.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
 
       {privacyOpen && (
         <div
